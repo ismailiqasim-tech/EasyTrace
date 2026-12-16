@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Easy Trace</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f8e9d2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#f8e9d2;
+  --panel:#fdf4e4;
+  --ink:#111;
+  --muted:#6b604f;
+  --track:#cdbfa6;
+  --accent:#0b7a8a;
+  --sl:max(12px, env(safe-area-inset-left));
+  --sr:max(12px, env(safe-area-inset-right));
+  --st:max(12px, env(safe-area-inset-top));
+  --sb:max(14px, env(safe-area-inset-bottom));
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none;touch-action:none}
+#app{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+svg{display:block}
+.hidden{display:none !important}
+
+/* ---------- Home ---------- */
+#home{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;
+  padding:var(--st) var(--sr) var(--sb) var(--sl)}
+.home-card{width:min(760px,100%);margin:0 auto;text-align:center;display:flex;flex-direction:column;gap:14px;padding:16px 0 24px}
+.logo{width:64px;height:64px;margin:0 auto;border-radius:18px;background:var(--ink);display:grid;place-items:center}
+.home-card h1{margin:6px 0 0;font-size:28px;letter-spacing:.3px}
+.home-card h2{margin:8px 0 0;font-size:15px;text-align:left;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.home-card p{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.4}
+.adds{display:flex;gap:12px;flex-wrap:wrap}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;flex:1 1 220px;min-height:54px;border-radius:16px;
+  background:var(--ink);color:#fff;font-size:17px;font-weight:600;padding:12px 18px}
+.big.alt{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.big:active{transform:scale(.98)}
+label.big{cursor:pointer}
+.filein{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.card{position:relative}
+.thumb{display:block;width:100%;border-radius:14px;overflow:hidden;background:#fff;border:2px solid rgba(0,0,0,.15);text-align:left}
+.thumb:active{transform:scale(.97)}
+.thumb img{width:100%;height:120px;object-fit:cover;display:block;-webkit-user-drag:none;pointer-events:none}
+.nm{display:block;padding:6px 8px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel)}
+.del{position:absolute;top:6px;right:6px;min-width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.92);display:grid;place-items:center;padding:0 8px;font-size:12px;font-weight:700;color:var(--ink)}
+.del.arm{background:#c62828;color:#fff}
+
+/* ---------- Viewer ---------- */
+#viewer{position:absolute;inset:0}
+#view{position:absolute;inset:0;overflow:hidden;touch-action:none;background:var(--bg)}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;pointer-events:none}
+#stage>*{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+#dim{background:#000;opacity:0}
+#edge{opacity:0}
+#grid{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+.fab{position:absolute;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;
+  background:rgba(255,255,255,.35);z-index:5}
+.fab:active{transform:scale(.94)}
+#backBtn{left:var(--sl);top:var(--st)}
+#settingsBtn{left:var(--sl);bottom:var(--sb)}
+#lockBtn{right:var(--sr);bottom:var(--sb)}
+#settingsBtn.on{background:var(--ink);color:#fff}
+#lockBtn .ic-open{display:block}#lockBtn .ic-closed{display:none}
+#lockBtn.on{background:var(--ink);color:#fff}
+#lockBtn.on .ic-open{display:none}#lockBtn.on .ic-closed{display:block}
+
+/* ---------- Panel ---------- */
+#panel{position:absolute;z-index:8;left:var(--sl);bottom:calc(var(--sb) + 60px);
+  width:min(390px,calc(100% - var(--sl) - var(--sr)));
+  max-height:calc(100% - var(--sb) - 72px - var(--st));
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;
+  background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:12px 14px 14px;
+  box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.ptop{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.ibtn{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:rgba(0,0,0,.06)}
+.ibtn:active{background:rgba(0,0,0,.18)}
+.ptop .sp{flex:1}
+.rows{display:grid;grid-template-columns:1fr;column-gap:22px}
+.row{display:grid;grid-template-columns:86px 1fr 34px;align-items:center;gap:6px;min-height:42px}
+.row label{font-size:15px;font-weight:600;line-height:1.1}
+.sl{position:relative;height:34px;display:flex;align-items:center}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:transparent;touch-action:pan-y;outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(to right,var(--ink) 0,var(--ink) var(--p,0%),var(--track) var(--p,0%),var(--track) 100%)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);margin-top:-9px;border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:0}
+input[type=range]:disabled{opacity:.45}
+.bub{position:absolute;top:-22px;min-width:34px;height:30px;padding:0 6px;border-radius:15px 15px 15px 4px;background:var(--ink);color:#fff;
+  font-size:14px;font-weight:600;display:none;align-items:center;justify-content:center;transform:translateX(-50%);pointer-events:none;z-index:2}
+.bub.show{display:flex}
+.lk{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--accent)}
+.lk .c{display:none}.lk.on .c{display:block}.lk.on .o{display:none}
+.lk.on{background:rgba(11,122,138,.15)}
+.full{grid-column:1/-1}
+.restore{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:6px;font-size:15px;font-weight:600;line-height:1.25}
+.switch{position:relative;width:50px;height:30px;border-radius:15px;background:var(--track);flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch.on{background:var(--ink)}.switch.on::after{transform:translateX(20px)}
+.actions{display:flex;gap:10px;margin-top:12px}
+.actions button{flex:1;min-height:46px;border-radius:12px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+#saveBtn{background:var(--ink);color:#fff}
+#resetAll{border:2px solid var(--ink)}
+.actions button:active{transform:scale(.97)}
+@media (orientation:landscape) and (max-height:520px){
+  #panel{width:min(700px,calc(100% - var(--sl) - var(--sr) - 70px))}
+  .rows{grid-template-columns:1fr 1fr}
+  .row{min-height:38px}
+}
+
+/* ---------- Misc ---------- */
+#toast{position:fixed;left:50%;top:calc(var(--st) + 6px);transform:translateX(-50%) translateY(-20px);background:var(--ink);color:#fff;
+  padding:10px 18px;border-radius:22px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#busy{position:fixed;inset:0;background:rgba(248,233,210,.8);display:grid;place-items:center;z-index:40;font-weight:700}
+.spin{width:38px;height:38px;border:4px solid var(--track);border-top-color:var(--ink);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#drop{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.45);color:#fff;font-size:22px;font-weight:700;z-index:60}
+#drop.show{display:grid}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section id="home">
+    <div class="home-card">
+      <div>
+        <div class="logo" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </div>
+        <h1>Easy Trace</h1>
+        <p>Trace any picture onto paper. One finger moves, two fingers zoom and rotate.</p>
+      </div>
+      <div class="adds">
+        <label class="big" id="pickBtn" for="fileGallery" role="button" tabindex="0">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          Choose from gallery
+        </label>
+        <label class="big alt" id="camBtn" for="fileCamera" role="button" tabindex="0">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+          Take a photo
+        </label>
+      </div>
+      <h2 id="galTitle" class="hidden">Your pictures</h2>
+      <div id="gallery"></div>
+    </div>
+  </section>
+
+  <!-- VIEWER -->
+  <section id="viewer" class="hidden">
+    <div id="view">
+      <div id="stage">
+        <img id="img" alt="" draggable="false">
+        <canvas id="edge"></canvas>
+        <div id="dim"></div>
+      </div>
+      <canvas id="grid"></canvas>
+    </div>
+
+    <button class="fab" id="backBtn" aria-label="Back">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <button class="fab" id="settingsBtn" aria-label="Settings">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h16"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="8" cy="12" r="0"/></svg>
+    </button>
+    <button class="fab" id="lockBtn" aria-label="Lock touch">
+      <svg class="ic-open" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>
+      <svg class="ic-closed" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </button>
+
+    <div id="panel" class="hidden" role="dialog" aria-label="Settings">
+      <div class="ptop">
+        <button class="ibtn" id="rotBtn" aria-label="Rotate 90 degrees">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <button class="ibtn" id="flipH" aria-label="Flip horizontally">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18" stroke-dasharray="2 3"/><path d="M8 7 3 17h5Z"/><path d="m16 7 5 10h-5Z"/></svg>
+        </button>
+        <button class="ibtn" id="flipV" aria-label="Flip vertically">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18" stroke-dasharray="2 3"/><path d="M7 8 17 3v5Z" transform="rotate(0)"/><path d="M7 16l10 5v-5Z"/></svg>
+        </button>
+        <button class="ibtn" id="fitBtn" aria-label="Reset position and zoom">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+        </button>
+        <span class="sp"></span>
+        <button class="ibtn" id="closePanel" aria-label="Close settings">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+        </button>
+      </div>
+
+      <div class="rows">
+        <div class="row" data-key="bright" data-lock="lockBright"><label>Brightness</label><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="Brightness"><span class="bub"></span></div><button class="lk" aria-label="Lock Brightness"></button></div>
+        <div class="row" data-key="trace" data-lock="lockTrace"><label>Tracing</label><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="Tracing"><span class="bub"></span></div><button class="lk" aria-label="Lock Tracing"></button></div>
+        <div class="row" data-key="grid" data-lock="lockGrid"><label>Grid</label><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="Grid"><span class="bub"></span></div><button class="lk" aria-label="Lock Grid"></button></div>
+        <div class="row" data-key="gsize" data-lock="lockGsize"><label>Grid size</label><div class="sl"><input type="range" min="10" max="200" step="1" aria-label="Grid size"><span class="bub"></span></div><button class="lk" aria-label="Lock Grid size"></button></div>
+        <div class="row" data-key="gx" data-lock="lockGx"><label>Grid X offset</label><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="Grid X offset"><span class="bub"></span></div><button class="lk" aria-label="Lock Grid X offset"></button></div>
+        <div class="row" data-key="gy" data-lock="lockGy"><label>Grid Y offset</label><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="Grid Y offset"><span class="bub"></span></div><button class="lk" aria-label="Lock Grid Y offset"></button></div>
+        <div class="full restore" id="restoreRow" role="switch" aria-checked="true" tabindex="0">
+          <span>Always restore image position and grid settings</span>
+          <span class="switch on" id="restoreSw"></span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="saveBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+          Save
+        </button>
+        <button id="resetAll">Reset all</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="busy" class="hidden"><div><div class="spin"></div><span id="busyTxt">Loading…</span></div></div>
+  <div id="drop">Drop an image to open</div>
+  <input type="file" id="fileGallery" accept="image/*" class="filein">
+  <input type="file" id="fileCamera" accept="image/*" capture="environment" class="filein">
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const KEY = 'sketchtrace.settings.v1';
+const MAX_SIDE = 1600;       // stored image max size (smaller = more pictures fit in browser storage)
+const SC_MIN = 0.05, SC_MAX = 30;
+
+const DEFAULTS = {
+  q: 0,            // quarter turns (0-3)
+  a: 0,            // free rotation (radians)
+  fx: false, fy: false,   // flips in image space
+  sc: 1,           // zoom relative to "fit"
+  nx: 0, ny: 0,    // image centre offset as fraction of viewport w/h  (orientation-safe)
+  bright: 100, trace: 0, grid: 0, gsize: 60, gx: 0, gy: 0,
+  lockBright: false, lockTrace: false, lockGrid: false, lockGsize: false, lockGx: false, lockGy: false,
+  restore: true, touchLock: false
+};
+const RANGES = {
+  q:[0,3], a:[-1e4,1e4], sc:[SC_MIN,SC_MAX], nx:[-5,5], ny:[-5,5],
+  bright:[0,100], trace:[0,100], grid:[0,100], gsize:[10,200], gx:[0,100], gy:[0,100]
+};
+
+let S = { ...DEFAULTS };
+
+function sanitize(o) {
+  const r = { ...DEFAULTS };
+  if (!o || typeof o !== 'object') return r;
+  for (const k in DEFAULTS) {
+    const d = DEFAULTS[k], v = o[k];
+    if (typeof d === 'boolean') { if (typeof v === 'boolean') r[k] = v; }
+    else if (typeof v === 'number' && isFinite(v)) {
+      const [lo, hi] = RANGES[k]; r[k] = clamp(v, lo, hi);
+    }
+  }
+  r.q = Math.round(r.q);
+  return r;
+}
+
+/* ================= toast / busy ================= */
+let toastT = 0;
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 1800);
+}
+function busy(msg) {
+  if (msg) { $('busyTxt').textContent = msg; $('busy').classList.remove('hidden'); }
+  else $('busy').classList.add('hidden');
+}
+
+/* ================= storage ================= */
+const LIB_KEY = 'sketchtrace.library.v2';
+let lib = { restore: true, inHome: false, lastId: null, items: [] };
+let curId = null, loadedId = null;
+
+function readLegacySettings() {
+  try { return sanitize(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return { ...DEFAULTS }; }
+}
+function loadLib() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LIB_KEY));
+    if (o && Array.isArray(o.items)) {
+      lib = {
+        restore: o.restore !== false, inHome: !!o.inHome,
+        lastId: typeof o.lastId === 'string' ? o.lastId : null,
+        items: o.items.filter(i => i && typeof i.id === 'string').map(i => ({
+          id: i.id, name: String(i.name || 'Picture').slice(0, 60),
+          thumb: typeof i.thumb === 'string' ? i.thumb : '', t: +i.t || 0, state: sanitize(i.state)
+        }))
+      };
+    }
+  } catch (e) { /* start empty */ }
+}
+let warnedQuota = false;
+function saveLib() {
+  try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); return true; }
+  catch (e) { if (!warnedQuota) { warnedQuota = true; toast('Storage full – settings may not be saved'); } return false; }
+}
+function saveSettings() {
+  lib.restore = S.restore;
+  const it = lib.items.find(i => i.id === curId);
+  if (it) it.state = { ...S };
+  return saveLib();
+}
+let saveTimer = 0;
+function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveSettings, 350); }
+function saveNow() { clearTimeout(saveTimer); return saveSettings(); }
+
+const DB_NAME = 'sketchtrace', STORE = 'kv';
+function idb() {
+  return new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error('blocked'));
+    } catch (e) { rej(e); }
+  });
+}
+async function idbRun(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    let out;
+    const tx = db.transaction(STORE, mode);
+    const req = fn(tx.objectStore(STORE));
+    if (req) req.onsuccess = () => { out = req.result; };
+    tx.oncomplete = () => { db.close(); res(out); };
+    tx.onerror = tx.onabort = () => { db.close(); rej(tx.error || new Error('idb')); };
+  });
+}
+const idbPut = (k, v) => idbRun('readwrite', s => s.put(v, k));
+const idbGet = k => idbRun('readonly', s => s.get(k));
+const idbDel = k => idbRun('readwrite', s => s.delete(k));
+
+/* Pictures are stored in IndexedDB. If the browser refuses (storage limit), we retry with smaller copies,
+   and as a last resort keep a small copy in localStorage, so a picture is never silently lost. */
+const LS_IMG = 'sketchtrace.img.';
+function canvasBlob(c, side, q) {
+  let src = c;
+  const k = Math.min(1, side / Math.max(c.width, c.height));
+  if (k < 1) {
+    src = document.createElement('canvas');
+    src.width = Math.max(1, Math.round(c.width * k)); src.height = Math.max(1, Math.round(c.height * k));
+    src.getContext('2d').drawImage(c, 0, 0, src.width, src.height);
+  }
+  return new Promise(r => src.toBlob(r, 'image/jpeg', q));
+}
+async function storeImage(id, blob, canvas) {
+  try { await idbPut('img:' + id, blob); return true; } catch (e) { /* try smaller */ }
+  for (const [side, q] of [[1280, 0.8], [900, 0.7]]) {
+    try { const b = await canvasBlob(canvas, side, q); if (b) { await idbPut('img:' + id, b); return true; } } catch (e) {}
+  }
+  try {
+    const b = await canvasBlob(canvas, 900, 0.6);
+    const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
+    localStorage.setItem(LS_IMG + id, url); return true;
+  } catch (e) {}
+  return false;
+}
+async function fetchStoredImage(id) {
+  try { const b = await idbGet('img:' + id); if (b) return b; } catch (e) {}
+  try {
+    const u = localStorage.getItem(LS_IMG + id);
+    if (u) {
+      const m = /^data:([^;]+);base64,(.*)$/.exec(u);
+      if (m) { const bin = atob(m[2]), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr], { type: m[1] }); }
+    }
+  } catch (e) {}
+  return null;
+}
+async function removeStoredImage(id) {
+  try { await idbDel('img:' + id); } catch (e) {}
+  try { localStorage.removeItem(LS_IMG + id); } catch (e) {}
+}
+
+/* ================= image state ================= */
+function makeThumb(src, w, h) {
+  const k = Math.min(1, 240 / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+const view = $('view'), stage = $('stage'), imgEl = $('img'),
+      edgeEl = $('edge'), dimEl = $('dim'), gridEl = $('grid');
+let hasImage = false, iw = 0, ih = 0, imgUrl = '', edgeReady = false;
+
+async function toNormalizedBlob(file) {
+  let src, w, h, closer = null, tmpUrl = '';
+  try {
+    src = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    w = src.width; h = src.height; closer = () => src.close && src.close();
+  } catch (e) {
+    tmpUrl = URL.createObjectURL(file);
+    src = await new Promise((res, rej) => {
+      const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('decode')); i.src = tmpUrl;
+    });
+    w = src.naturalWidth; h = src.naturalHeight;
+  }
+  try {
+    if (!w || !h) throw new Error('empty');
+    const k = Math.min(1, MAX_SIDE / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch);
+    x.drawImage(src, 0, 0, cw, ch);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('encode');
+    return { blob, thumb: makeThumb(c, cw, ch), canvas: c };
+  } finally {
+    if (closer) closer();
+    if (tmpUrl) URL.revokeObjectURL(tmpUrl);
+  }
+}
+
+async function setImageBlob(blob) {
+  const url = URL.createObjectURL(blob);
+  await new Promise((res, rej) => {
+    imgEl.onload = () => res(); imgEl.onerror = () => rej(new Error('load'));
+    imgEl.src = url;
+  });
+  if (imgUrl) URL.revokeObjectURL(imgUrl);
+  imgUrl = url;
+  iw = imgEl.naturalWidth; ih = imgEl.naturalHeight;
+  stage.style.width = iw + 'px'; stage.style.height = ih + 'px';
+  edgeEl.width = iw; edgeEl.height = ih;
+  edgeReady = false;
+  hasImage = true;
+}
+
+function computeEdges() {
+  if (edgeReady || !hasImage) return;
+  const t = document.createElement('canvas'); t.width = iw; t.height = ih;
+  const c = t.getContext('2d', { willReadFrequently: true });
+  c.drawImage(imgEl, 0, 0, iw, ih);
+  const id = c.getImageData(0, 0, iw, ih), d = id.data, n = iw * ih;
+  const g = new Float32Array(n);
+  for (let i = 0, p = 0; i < n; i++, p += 4) g[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+  const b = new Float32Array(n);
+  for (let y = 1; y < ih - 1; y++) {
+    for (let x = 1, i = y * iw + 1; x < iw - 1; x++, i++) {
+      b[i] = (g[i - iw - 1] + g[i - iw] + g[i - iw + 1] + g[i - 1] + g[i] + g[i + 1] + g[i + iw - 1] + g[i + iw] + g[i + iw + 1]) / 9;
+    }
+  }
+  const m = new Float32Array(n); let sum = 0;
+  for (let y = 1; y < ih - 1; y++) {
+    for (let x = 1, i = y * iw + 1; x < iw - 1; x++, i++) {
+      const gx = (b[i - iw + 1] + 2 * b[i + 1] + b[i + iw + 1]) - (b[i - iw - 1] + 2 * b[i - 1] + b[i + iw - 1]);
+      const gy = (b[i + iw - 1] + 2 * b[i + iw] + b[i + iw + 1]) - (b[i - iw - 1] + 2 * b[i - iw] + b[i - iw + 1]);
+      const v = Math.sqrt(gx * gx + gy * gy); m[i] = v; sum += v;
+    }
+  }
+  const mean = sum / n;
+  const t0 = Math.max(8, mean * 1.1), t1 = t0 + Math.max(20, mean * 1.6);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const ink = clamp((m[i] - t0) / (t1 - t0), 0, 1);
+    const v = 255 - ink * 235;
+    d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255;
+  }
+  edgeEl.getContext('2d').putImageData(id, 0, 0);
+  edgeReady = true;
+}
+
+/* ================= rendering ================= */
+function applyTransform() {
+  if (!hasImage) return;
+  const W = view.clientWidth, H = view.clientHeight;
+  if (!W || !H) return;
+  const odd = S.q % 2 === 1;
+  const bw = odd ? ih : iw, bh = odd ? iw : ih;
+  const fit = Math.min(W / bw, H / bh);
+  const k = fit * S.sc;
+  if (!isFinite(k) || k <= 0) return;
+  const deg = S.q * 90 + S.a * 180 / Math.PI;
+  const tx = W / 2 + S.nx * W, ty = H / 2 + S.ny * H;
+  stage.style.transform =
+    `translate(${tx}px,${ty}px) rotate(${deg}deg) scale(${S.fx ? -k : k},${S.fy ? -k : k}) translate(${-iw / 2}px,${-ih / 2}px)`;
+}
+
+function applyLook() {
+  dimEl.style.opacity = String(1 - S.bright / 100);
+  edgeEl.style.opacity = String(S.trace / 100);
+  if (S.trace > 0 && !edgeReady) {
+    try { computeEdges(); } catch (e) { toast('Not enough memory for tracing'); }
+  }
+}
+
+function drawGrid() {
+  const W = view.clientWidth, H = view.clientHeight;
+  if (!W || !H) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  if (gridEl.width !== pw || gridEl.height !== ph) { gridEl.width = pw; gridEl.height = ph; }
+  const c = gridEl.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  if (S.grid <= 0) return;
+  const size = S.gsize, ox = (S.gx / 100) * size, oy = (S.gy / 100) * size;
+  const a = S.grid / 100;
+  const pass = (color, dx, dy) => {
+    c.strokeStyle = color; c.lineWidth = 1; c.beginPath();
+    for (let x = ox - size; x <= W + size; x += size) { const xx = Math.round(x) + 0.5 + dx; c.moveTo(xx, 0); c.lineTo(xx, H); }
+    for (let y = oy - size; y <= H + size; y += size) { const yy = Math.round(y) + 0.5 + dy; c.moveTo(0, yy); c.lineTo(W, yy); }
+    c.stroke();
+  };
+  pass(`rgba(255,255,255,${a * 0.7})`, 1, 1);
+  pass(`rgba(0,0,0,${a})`, 0, 0);
+}
+
+let rafId = 0;
+function render() {
+  if (rafId) return;
+  rafId = requestAnimationFrame(() => { rafId = 0; applyTransform(); drawGrid(); });
+}
+
+/* ================= UI sync ================= */
+const rows = [...document.querySelectorAll('.row[data-key]')];
+const LOCK_SVG = '<svg class="o" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2" fill="none"/></svg>' +
+  '<svg class="c" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none"/></svg>';
+
+function setFill(inp) {
+  const mn = +inp.min, mx = +inp.max;
+  inp.style.setProperty('--p', ((+inp.value - mn) / (mx - mn) * 100) + '%');
+}
+function showBubble(row, inp) {
+  const b = row.querySelector('.bub'), mn = +inp.min, mx = +inp.max;
+  const f = (+inp.value - mn) / (mx - mn), w = inp.clientWidth - 22;
+  b.textContent = inp.value; b.style.left = (11 + f * w) + 'px'; b.classList.add('show');
+  clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('show'), 900);
+}
+
+rows.forEach(row => {
+  const key = row.dataset.key, lockKey = row.dataset.lock, inp = row.querySelector('input'),
+        lk = row.querySelector('.lk');
+  if (lk) lk.innerHTML = LOCK_SVG;
+  inp.addEventListener('input', () => {
+    if (lockKey && S[lockKey]) return;
+    S[key] = +inp.value; setFill(inp); showBubble(row, inp);
+    if (key === 'bright' || key === 'trace') applyLook(); else render();
+    scheduleSave();
+  });
+  const hide = () => { const b = row.querySelector('.bub'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('show'), 400); };
+  inp.addEventListener('change', hide); inp.addEventListener('pointerup', hide); inp.addEventListener('pointercancel', hide);
+  if (lk) lk.addEventListener('click', () => {
+    S[lockKey] = !S[lockKey]; syncUI(); scheduleSave();
+    toast(S[lockKey] ? 'Locked' : 'Unlocked');
+  });
+});
+
+function syncUI() {
+  rows.forEach(row => {
+    const key = row.dataset.key, lockKey = row.dataset.lock, inp = row.querySelector('input');
+    inp.value = S[key]; setFill(inp);
+    if (lockKey) {
+      inp.disabled = !!S[lockKey];
+      row.querySelector('.lk').classList.toggle('on', !!S[lockKey]);
+    }
+  });
+  $('restoreSw').classList.toggle('on', S.restore);
+  $('restoreRow').setAttribute('aria-checked', String(S.restore));
+  $('lockBtn').classList.toggle('on', S.touchLock);
+  $('lockBtn').setAttribute('aria-label', S.touchLock ? 'Unlock touch' : 'Lock touch');
+}
+
+/* ================= screens / history ================= */
+let viewerShown = false, panelOpen = false, histOK = true;
+
+function showHome() {
+  viewerShown = false; closePanel();
+  $('viewer').classList.add('hidden'); $('home').classList.remove('hidden');
+  releaseWake();
+  lib.inHome = true; saveLib(); renderGallery();
+}
+function showViewer() {
+  viewerShown = true;
+  $('home').classList.add('hidden'); $('viewer').classList.remove('hidden');
+  try {
+    if (!history.state || history.state.v !== 'viewer') history.pushState({ v: 'viewer' }, '');
+  } catch (e) { histOK = false; }
+  lib.inHome = false; saveLib();
+  syncUI(); applyLook(); render(); requestWake();
+  // layout can settle a moment after display change
+  setTimeout(render, 60); setTimeout(render, 300);
+}
+function goHome() {
+  saveNow(); showHome();
+  try { if (histOK && history.state && history.state.v === 'viewer') history.back(); } catch (e) {}
+}
+function openPanel() {
+  panelOpen = true; $('panel').classList.remove('hidden'); $('settingsBtn').classList.add('on'); syncUI();
+}
+function closePanel() {
+  panelOpen = false; $('panel').classList.add('hidden'); $('settingsBtn').classList.remove('on');
+}
+window.addEventListener('popstate', () => {
+  if (!viewerShown) return;
+  if (panelOpen) { closePanel(); try { history.pushState({ v: 'viewer' }, ''); } catch (e) {} return; }
+  saveNow(); showHome();
+});
+$('backBtn').addEventListener('click', () => { if (panelOpen) closePanel(); else goHome(); });
+$('settingsBtn').addEventListener('click', () => panelOpen ? closePanel() : openPanel());
+$('closePanel').addEventListener('click', closePanel);
+
+/* ================= wake lock ================= */
+let wl = null;
+async function requestWake() {
+  try {
+    if (!viewerShown || document.visibilityState !== 'visible' || wl || !('wakeLock' in navigator)) return;
+    wl = await navigator.wakeLock.request('screen');
+    wl.addEventListener('release', () => { wl = null; });
+  } catch (e) { wl = null; }
+}
+function releaseWake() { try { if (wl) wl.release(); } catch (e) {} wl = null; }
+
+/* ================= file import ================= */
+const TRASH_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+
+function renderGallery() {
+  const box = $('gallery');
+  const items = [...lib.items].sort((a, b) => b.t - a.t);
+  $('galTitle').classList.toggle('hidden', !items.length);
+  box.textContent = '';
+  items.forEach(it => {
+    const card = document.createElement('div'); card.className = 'card';
+    const open = document.createElement('button'); open.className = 'thumb'; open.setAttribute('aria-label', 'Open ' + it.name);
+    const im = new Image(); im.alt = ''; im.draggable = false; im.src = it.thumb;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.name;
+    open.append(im, nm);
+    open.addEventListener('click', () => openItem(it.id));
+    const del = document.createElement('button'); del.className = 'del'; del.setAttribute('aria-label', 'Delete ' + it.name);
+    del.innerHTML = TRASH_SVG;
+    let timer = 0;
+    del.addEventListener('click', e => {
+      e.stopPropagation();
+      if (del.classList.contains('arm')) { clearTimeout(timer); deleteItem(it.id); return; }
+      del.classList.add('arm'); del.textContent = 'Delete?';
+      timer = setTimeout(() => { del.classList.remove('arm'); del.innerHTML = TRASH_SVG; }, 2500);
+    });
+    card.append(open, del); box.appendChild(card);
+  });
+}
+
+async function deleteItem(id) {
+  lib.items = lib.items.filter(i => i.id !== id);
+  if (lib.lastId === id) lib.lastId = null;
+  if (curId === id) curId = null;
+  if (loadedId === id) { loadedId = null; hasImage = false; }
+  saveLib(); renderGallery();
+  await removeStoredImage(id);
+  toast('Picture deleted');
+}
+
+async function openItem(id) {
+  const it = lib.items.find(i => i.id === id);
+  if (!it) return;
+  busy('Opening…');
+  try {
+    const blob = await fetchStoredImage(id);
+    if (!blob) { toast('Picture data not found – delete it and add it again', 3500); return; }
+    if (loadedId !== id) { await setImageBlob(blob); loadedId = id; }
+    curId = id;
+    S = sanitize(it.state); S.restore = lib.restore;
+    if (!S.restore) Object.assign(S, { q: 0, a: 0, fx: false, fy: false, sc: 1, nx: 0, ny: 0, grid: 0, gsize: 60, gx: 0, gy: 0 });
+    it.t = Date.now(); lib.lastId = id;
+    cancelGestures();
+    showViewer();
+  } catch (e) { toast('Could not open that picture'); }
+  finally { busy(false); }
+}
+
+async function importFile(file) {
+  if (!file) return;
+  busy('Loading picture…');
+  try {
+    const { blob, thumb, canvas } = await toNormalizedBlob(file);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const stored = await storeImage(id, blob, canvas);
+    await setImageBlob(blob); loadedId = id;
+    S = { ...DEFAULTS, restore: lib.restore };
+    if (stored) {
+      const name = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 40) || 'Picture';
+      lib.items.push({ id, name, thumb, t: Date.now(), state: { ...S } });
+      curId = id; lib.lastId = id;
+    } else { curId = null; toast('Not enough storage – this picture will NOT be saved. Delete old pictures to free space.', 4500); }
+    cancelGestures();
+    showViewer(); saveNow();
+  } catch (e) {
+    toast('Could not open that picture');
+  } finally { busy(false); }
+}
+const fg = $('fileGallery'), fc = $('fileCamera');
+[['pickBtn', fg], ['camBtn', fc]].forEach(([id, inp]) => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } }));
+[fg, fc].forEach(f => f.addEventListener('change', () => {
+  const file = f.files && f.files[0];
+  importFile(file).finally(() => { try { f.value = ''; } catch (e) {} });
+}));
+// desktop drag & drop
+let dragN = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragN++; $('drop').classList.add('show'); });
+window.addEventListener('dragleave', e => { e.preventDefault(); if (--dragN <= 0) { dragN = 0; $('drop').classList.remove('show'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragN = 0; $('drop').classList.remove('show');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) importFile(f);
+});
+
+/* ================= gestures ================= */
+const ptrs = new Map();
+let g = null;
+
+function snapshot() {
+  const pts = [...ptrs.values()];
+  if (pts.length === 0) return null;
+  if (pts.length === 1) return { n: 1, x: pts[0].x, y: pts[0].y };
+  const a = pts[0], b = pts[1];
+  return { n: 2, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(b.x - a.x, b.y - a.y), ang: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+function cancelGestures() { ptrs.clear(); g = null; }
+
+/* zoom factor k and rotation da about screen point (px,py), plus translation (dx,dy) */
+function transformAbout(px, py, k, da, mx, my) {
+  const W = view.clientWidth, H = view.clientHeight;
+  const ns = clamp(S.sc * k, SC_MIN, SC_MAX); k = ns / S.sc;
+  const cx = W / 2 + S.nx * W, cy = H / 2 + S.ny * H;
+  const vx = cx - px, vy = cy - py, c = Math.cos(da), s = Math.sin(da);
+  const ncx = mx + k * (vx * c - vy * s), ncy = my + k * (vx * s + vy * c);
+  S.nx = clamp((ncx - W / 2) / W, -5, 5); S.ny = clamp((ncy - H / 2) / H, -5, 5);
+  S.sc = ns; S.a += da;
+  if (S.a > 1e3 || S.a < -1e3) S.a = S.a % (Math.PI * 2);
+}
+
+view.addEventListener('pointerdown', e => {
+  if (!hasImage || S.touchLock) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  try { view.setPointerCapture(e.pointerId); } catch (_) {}
+  const r = view.getBoundingClientRect();
+  ptrs.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+  g = snapshot(); e.preventDefault();
+});
+view.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId) || !g) return;
+  const r = view.getBoundingClientRect();
+  ptrs.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+  const cur = snapshot(); if (!cur) return;
+  const W = view.clientWidth, H = view.clientHeight;
+  if (cur.n !== g.n) { g = cur; return; }
+  if (cur.n === 1) {
+    S.nx = clamp(S.nx + (cur.x - g.x) / W, -5, 5); S.ny = clamp(S.ny + (cur.y - g.y) / H, -5, 5);
+  } else if (g.d > 8 && cur.d > 8) {
+    let da = cur.ang - g.ang;
+    while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+    transformAbout(g.x, g.y, cur.d / g.d, da, cur.x, cur.y);
+  }
+  g = cur; render(); scheduleSave(); e.preventDefault();
+});
+const endPtr = e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); g = snapshot();
+  try { view.releasePointerCapture(e.pointerId); } catch (_) {}
+};
+view.addEventListener('pointerup', endPtr);
+view.addEventListener('pointercancel', endPtr);
+view.addEventListener('lostpointercapture', endPtr);
+view.addEventListener('wheel', e => {
+  if (!hasImage || S.touchLock) return;
+  e.preventDefault();
+  const r = view.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  transformAbout(px, py, Math.exp(-dy * 0.0015), 0, px, py);
+  render(); scheduleSave();
+}, { passive: false });
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('selectstart', e => e.preventDefault());
+
+/* ================= panel buttons ================= */
+$('rotBtn').addEventListener('click', () => { S.q = (S.q + 1) % 4; render(); scheduleSave(); });
+// flips are screen-wise: when image is turned 90/270° the image-space axis swaps
+$('flipH').addEventListener('click', () => { if (S.q % 2) S.fy = !S.fy; else S.fx = !S.fx; render(); scheduleSave(); });
+$('flipV').addEventListener('click', () => { if (S.q % 2) S.fx = !S.fx; else S.fy = !S.fy; render(); scheduleSave(); });
+function resetView() { Object.assign(S, { q: 0, a: 0, fx: false, fy: false, sc: 1, nx: 0, ny: 0 }); render(); scheduleSave(); }
+$('fitBtn').addEventListener('click', () => { resetView(); toast('View reset'); });
+function toggleRestore() { S.restore = !S.restore; syncUI(); scheduleSave(); }
+$('restoreRow').addEventListener('click', toggleRestore);
+$('restoreRow').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleRestore(); } });
+let lastLockTap = 0;
+$('lockBtn').addEventListener('click', () => {
+  if (!S.touchLock) {
+    S.touchLock = true; lastLockTap = 0; cancelGestures(); syncUI(); scheduleSave();
+    toast('Touch locked · double-tap the lock to unlock');
+    return;
+  }
+  const now = Date.now();
+  if (now - lastLockTap < 500) {
+    lastLockTap = 0; S.touchLock = false; syncUI(); scheduleSave(); toast('Touch unlocked');
+  } else {
+    lastLockTap = now; toast('Double-tap to unlock');
+  }
+});
+$('saveBtn').addEventListener('click', async () => {
+  const ok = saveNow();
+  let imgOk = true;
+  if (hasImage && curId) {
+    try {
+      if (!(await fetchStoredImage(curId))) {
+        const blob = await fetch(imgUrl).then(r => r.blob());
+        await idbPut('img:' + curId, blob);
+      }
+    } catch (e) { imgOk = false; }
+  }
+  toast(ok && imgOk ? 'Saved ✓' : 'Could not save (storage blocked)');
+});
+$('resetAll').addEventListener('click', () => {
+  S = { ...DEFAULTS, restore: S.restore };
+  syncUI(); applyLook(); render(); saveNow(); toast('Reset to defaults');
+});
+
+/* ================= resize / orientation ================= */
+let lastW = 0, lastH = 0;
+function onResize() {
+  const W = view.clientWidth, H = view.clientHeight;
+  if (W !== lastW || H !== lastH) { lastW = W; lastH = H; cancelGestures(); }
+  render();
+}
+if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(view);
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => { cancelGestures(); [0, 120, 350, 700].forEach(t => setTimeout(onResize, t)); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => [0, 150, 400].forEach(t => setTimeout(onResize, t)));
+
+/* ================= lifecycle save ================= */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { saveNow(); releaseWake(); cancelGestures(); }
+  else { requestWake(); onResize(); }
+});
+window.addEventListener('pagehide', () => { saveNow(); });
+window.addEventListener('beforeunload', () => { saveNow(); });
+window.addEventListener('blur', () => { saveNow(); });
+
+/* ================= boot ================= */
+(async function boot() {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  loadLib();
+  S = { ...DEFAULTS, restore: lib.restore };
+  // migrate the single picture saved by the first version
+  try {
+    if (!lib.items.length) {
+      const old = await idbGet('image');
+      if (old) {
+        const bmp = await createImageBitmap(old);
+        const thumb = makeThumb(bmp, bmp.width, bmp.height); if (bmp.close) bmp.close();
+        await idbPut('img:legacy', old);
+        const st = readLegacySettings();
+        lib.restore = st.restore;
+        lib.items.push({ id: 'legacy', name: 'My picture', thumb, t: Date.now(), state: st });
+        lib.lastId = 'legacy'; lib.inHome = false; saveLib();
+      }
+    }
+  } catch (e) { /* nothing to migrate */ }
+  syncUI(); renderGallery();
+  if (lib.lastId && !lib.inHome && lib.items.some(i => i.id === lib.lastId)) await openItem(lib.lastId);
+})();
+
+})();
+</script>
+</body>
+</html>
