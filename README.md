@@ -4,6 +4,17 @@ A free, simple tracing app for drawing. Load a picture, put your phone over pape
 
 **Open the app:** https://ismailiqasim-tech.github.io/EasyTrace/
 
+## Android APK (Offline)
+
+Easy Trace is also available as an Android APK for offline use.
+
+**[Download Easy Trace APK](https://github.com/ismailiqasim-tech/EasyTrace/raw/refs/heads/main/app-release.apk)**
+
+- Works completely offline after installation.
+- No internet connection required for tracing.
+- Pictures and settings are stored locally on your device.
+- No account or registration required.
+
 ## Features
 - Choose a picture from your gallery or take a photo
 - Move with one finger, zoom and rotate with two fingers
